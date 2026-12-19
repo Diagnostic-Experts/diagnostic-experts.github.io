@@ -1,9 +1,8 @@
 {
-  "name": "تقارير الإدارة - خبراء التشخيص",
-  "short_name": "تقارير الإدارة",
+  "name": "خبراء التشخيص - طلب فحص",
+  "short_name": "خبراء التشخيص",
   "lang": "ar",
   "dir": "rtl",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
