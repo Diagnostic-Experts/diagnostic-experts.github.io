@@ -1,0 +1,49 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>خبراء التشخيص</title>
+<meta name="theme-color" content="#185FA5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="خبراء التشخيص">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" sizes="48x48" href="icon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  html,body{margin:0;height:100%;background:#fff;font-family:Tahoma,Arial,sans-serif}
+  #f{position:fixed;inset:0;width:100%;height:100%;border:0}
+  #m{display:none;max-width:420px;margin:60px auto;padding:22px;text-align:center;color:#1F3B57;border:1px solid #C9DDF2;border-radius:14px;background:#F5F9FE;line-height:1.9}
+  #m img{width:96px;height:96px;border-radius:20px}
+  #m a{display:inline-block;margin-top:10px;background:#185FA5;color:#fff;text-decoration:none;border-radius:10px;padding:12px 22px}
+</style>
+<script>
+  /* رابط برنامج طلب الفحص (آخره /exec) */
+  var APP = "https://script.google.com/macros/s/AKfycbwM88gQSyObL28Q46qBBcHj_q0wn14tToJF9huxegD569s-kNRxW52kaP021d475evq/exec";
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  /* على أندرويد: ملف التطبيق والأيقونة. على آيفون: الأيقونة تؤخذ من apple-touch-icon ويحفظ الرابط كما هو */
+  if (!isIOS) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); }
+</script>
+</head>
+<body>
+<iframe id="f" title="طلب فحص" allow="clipboard-write"></iframe>
+<div id="m"><img src="icon-192.png" alt=""><div id="t"></div><a id="o" href="#" style="display:none">فتح صفحة طلب الفحص</a></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), rd = (q.get('rd') || '').replace(/[^a-z0-9]/gi, '');
+  try { if (rd) localStorage.setItem('khb_rd', rd); else rd = localStorage.getItem('khb_rd') || ''; } catch (e) {}
+  var f = document.getElementById('f'), m = document.getElementById('m'), t = document.getElementById('t'), o = document.getElementById('o');
+  function msg(s, link) { f.style.display = 'none'; m.style.display = 'block'; t.textContent = s; if (link) { o.href = link; o.style.display = 'inline-block'; } }
+  if (!rd) { msg('يرجى فتح الرابط المرسل لكم من المجمع مرة واحدة، ثم تثبيت الصفحة على الشاشة الرئيسية.'); return; }
+  var url = APP + '?rd=' + rd;
+  f.src = url;
+  /* لو لم تظهر الصفحة داخل الإطار خلال 25 ثانية: زر لفتحها مباشرة */
+  var ok = false; f.addEventListener('load', function () { ok = true; });
+  setTimeout(function () { if (!ok) msg('تعذر عرض الصفحة هنا. يمكنكم فتحها مباشرة:', url); }, 25000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
