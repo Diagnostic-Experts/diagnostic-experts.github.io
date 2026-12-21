@@ -28,7 +28,7 @@
 </script>
 </head>
 <body>
-<iframe id="f" title="صفحة المسوق" allow="camera; clipboard-read; clipboard-write"></iframe>
+<iframe id="f" title="صفحة المسوق" allow="camera; clipboard-read; clipboard-write; geolocation"></iframe>
 <div id="m"><img src="icon-192.png" alt=""><div id="t"></div><a id="o" href="#" style="display:none">فتح صفحة المسوق</a></div>
 <script>
 (function () {
@@ -42,6 +42,15 @@
   /* لو لم تظهر الصفحة داخل الإطار خلال 25 ثانية: زر لفتحها مباشرة */
   var ok = false; f.addEventListener('load', function () { ok = true; });
   setTimeout(function () { if (!ok) msg('تعذر عرض الصفحة هنا. يمكنكم فتحها مباشرة:', url); }, 25000);
+  /* 📍 الموقع لزيارات الأطباء: الصفحة الداخلية تطلبه من هنا (هذه الصفحة هي الأعلى، فيسمح لها المتصفح) */
+  window.addEventListener('message', function (e) {
+    var d = e && e.data, h = ''; try { h = new URL(e.origin).hostname; } catch (x) { return; } if (!d || typeof d.khbGeo !== 'string' || !/\.googleusercontent\.com$/.test(h)) return;
+    var id = d.khbGeo.slice(0, 40), src = e.source, org = e.origin, send = function (o) { try { o.khbGeo = id; src.postMessage(o, org); } catch (x) {} };
+    try { src.postMessage({ khbGeoAck: id }, org); } catch (x) {}
+    if (!navigator.geolocation) return send({ err: 1 });
+    navigator.geolocation.getCurrentPosition(function (p) { send({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }); }, function () { send({ err: 1 }); },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+  });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 </script>
