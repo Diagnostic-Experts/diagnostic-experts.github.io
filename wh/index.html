@@ -1,0 +1,50 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>المستودع الرئيسي</title>
+<meta name="theme-color" content="#185FA5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="المستودع">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" sizes="48x48" href="icon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  html,body{margin:0;height:100%;background:#fff;font-family:Tahoma,Arial,sans-serif}
+  #f{position:fixed;inset:0;width:100%;height:100%;border:0}
+  #m{display:none;max-width:420px;margin:60px auto;padding:22px;text-align:center;color:#1F3B57;border:1px solid #C9DDF2;border-radius:14px;background:#F5F9FE;line-height:1.9}
+  #m img{width:96px;height:96px;border-radius:20px}
+  #m a{display:inline-block;margin-top:10px;background:#185FA5;color:#fff;text-decoration:none;border-radius:10px;padding:12px 22px}
+</style>
+<script>
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!isIOS) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); }
+</script>
+</head>
+<body>
+<iframe id="f" title="المستودع الرئيسي" allow="clipboard-write; camera"></iframe>
+<div id="m"><img src="icon-192.png" alt=""><div id="t"></div><a id="o" href="#" style="display:none">فتح صفحة المستودع</a></div>
+<script>
+(function () {
+  /* s = رقم نشر برنامج المستودع (يأتي في الروابط المرسلة من البرنامج ويحفظ على الجهاز) */
+  var q = new URLSearchParams(location.search), s = (q.get('s') || '').replace(/[^A-Za-z0-9_-]/g, '');
+  try { if (s) localStorage.setItem('khb_wh', s); else s = localStorage.getItem('khb_wh') || ''; } catch (e) {}
+  var f = document.getElementById('f'), m = document.getElementById('m'), t = document.getElementById('t'), o = document.getElementById('o');
+  function msg(x, link) { f.style.display = 'none'; m.style.display = 'block'; t.textContent = x; if (link) { o.href = link; o.style.display = 'inline-block'; } }
+  if (!s) { msg('يرجى فتح رابط المستودع المرسل لكم مرة واحدة، ثم تثبيت الصفحة على الشاشة الرئيسية.'); return; }
+  /* fa = قسم الأصول الثابتة أو ستيكر QR (FA-0001 / R-01 / 0)، r = تقرير المستودع */
+  var fa = (q.get('fa') || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12), r = (q.get('r') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+  if (fa && !/^(0|FA-?\d{1,6}|R-?\d{1,3})$/.test(fa)) fa = '0';
+  var url = 'https://script.google.com/macros/s/' + s + '/exec' + (fa ? '?fa=' + fa : r ? '?r=' + r : '');
+  f.src = url;
+  /* لو لم تظهر الصفحة داخل الإطار خلال 25 ثانية: زر لفتحها مباشرة */
+  var ok = false; f.addEventListener('load', function () { ok = true; });
+  setTimeout(function () { if (!ok) msg('تعذر عرض الصفحة هنا. يمكنكم فتحها مباشرة:', url); }, 25000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
