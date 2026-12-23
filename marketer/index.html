@@ -47,9 +47,12 @@
     var d = e && e.data, h = ''; try { h = new URL(e.origin).hostname; } catch (x) { return; } if (!d || typeof d.khbGeo !== 'string' || !/\.googleusercontent\.com$/.test(h)) return;
     var id = d.khbGeo.slice(0, 40), src = e.source, org = e.origin, send = function (o) { try { o.khbGeo = id; src.postMessage(o, org); } catch (x) {} };
     try { src.postMessage({ khbGeoAck: id }, org); } catch (x) {}
-    if (!navigator.geolocation) return send({ err: 1 });
-    navigator.geolocation.getCurrentPosition(function (p) { send({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }); }, function () { send({ err: 1 }); },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+    /* 22g: لا مهلة قصيرة — دقة عالية 20 ثانية، ثم دقة عادية 30 ثانية، ويرسل رقم الخطأ (1 رفض الإذن، 2 الموقع مغلق، 3 انتهت المهلة) */
+    var G = navigator.geolocation; if (!G) return send({ err: 1 });
+    var ok = function (p) { send({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }); };
+    G.getCurrentPosition(ok, function (er) { if (er && er.code === 1) return send({ err: 1, code: 1 });
+      G.getCurrentPosition(ok, function (e2) { send({ err: 1, code: (e2 && e2.code) || 2 }); }, { enableHighAccuracy: false, timeout: 30000, maximumAge: 120000 }); },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
