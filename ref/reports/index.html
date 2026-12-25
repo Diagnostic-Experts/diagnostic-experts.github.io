@@ -28,7 +28,7 @@
 </head>
 <body>
 <iframe id="f" title="تقارير المحولين" allow="camera; clipboard-read; clipboard-write; geolocation; fullscreen"></iframe>
-<div id="m"><img src="icon-192.png" alt=""><div id="t"></div><a id="o" href="#" style="display:none">فتح الصفحة مباشرة</a></div>
+<div id="m"><img src="icon-192.png" alt=""><div id="t"></div><a id="rl" href="#" style="display:none">🔄 إعادة المحاولة</a><br><a id="o" href="#" target="_blank" rel="noopener" style="display:none">فتح الصفحة مباشرة</a></div>
 <script>
 (function () {
   var q = new URLSearchParams(location.search), fresh = location.search.length > 1;
@@ -36,29 +36,39 @@
   /* رابط جديد: رقم النشر من الرابط (a=) أو الرقم المبدئي، ويحفظ مع الرمز. فتح من الأيقونة (بدون رابط): المحفوظ */
   var a = (q.get('a') || '').trim(), tok = C.p ? (q.get(C.p) || '').replace(/[^a-z0-9]/gi, '').slice(0, 64) : '';
   if (!ok_(a)) a = '';
+  /* 🧪 24c: رابط التجربة (tst=1) لا يحفظ مكان الرابط الفعلي في الأيقونة */
+  var tst = q.get('tst') === '1'; if (tst && !tok && !q.get('a')) fresh = false;
   if (C.inst) { try { var K = 'khbr_' + C.kind;
-    if (fresh && (tok || !C.p)) localStorage.setItem(K, JSON.stringify({ t: tok, a: a }));
+    if (fresh && !tst && (tok || !C.p)) localStorage.setItem(K, JSON.stringify({ t: tok, a: a }));
     else if (!fresh) { var s = JSON.parse(localStorage.getItem(K) || 'null'); if (s) { tok = String(s.t || '').replace(/[^a-z0-9]/gi, '').slice(0, 64); a = ok_(s.a) ? s.a : ''; } }
   } catch (e) {} }
   if (!a) a = C.def;
   var f = document.getElementById('f'), m = document.getElementById('m'), t = document.getElementById('t'), o = document.getElementById('o');
-  function msg(s, link) { f.style.display = 'none'; m.style.display = 'block'; t.textContent = s; if (link) { o.href = link; o.style.display = 'inline-block'; } }
+  function msg(s, link) { f.style.display = 'none'; m.style.display = 'block'; t.textContent = s; if (link) { o.href = link; o.style.display = 'inline-block'; var r = document.getElementById('rl'); r.style.display = 'inline-block'; r.onclick = function (e) { e.preventDefault(); location.reload(); }; } }
+  /* 24c: الرجوع من الشاشة الرئيسية إلى الصفحة التي فتحت منها (مثل صفحة د. أحمد) */
+  var bk = (q.get('bk') || '').trim(); if (!/^(manager|finance|marketer|doctor)$/.test(bk) || bk === C.kind) bk = '';
+  try { var BK = 'khbBk_' + C.kind; if (fresh) { if (bk) sessionStorage.setItem(BK, bk); else sessionStorage.removeItem(BK); } else bk = sessionStorage.getItem(BK) || ''; } catch (e) {}
   if (C.p && !tok) { msg(C.miss); return; }
-  var url = 'https://script.google.com/macros/s/' + a + '/exec?' + (C.p ? C.p + '=' + encodeURIComponent(tok) : C.fixed);
+  var url = 'https://script.google.com/macros/s/' + a + '/exec?' + (C.p ? C.p + '=' + encodeURIComponent(tok) : C.fixed) + (tst ? '&tst=1' : '');
   f.src = url;
   /* لو لم تظهر الصفحة داخل الإطار خلال 25 ثانية: زر لفتحها مباشرة */
-  var ok = false; f.addEventListener('load', function () { ok = true; });
-  setTimeout(function () { if (!ok) msg('تعذر عرض الصفحة هنا. يمكنكم فتحها مباشرة:', url); }, 25000);
+  var ok = false; f.addEventListener('load', function () { ok = true; f.style.display = ''; m.style.display = 'none'; });   /* 24c: لو ظهرت الصفحة بعد الرسالة تختفي الرسالة */
+  setTimeout(function () { if (!ok) msg('تعذر عرض الصفحة هنا. يمكنكم إعادة المحاولة أو فتحها مباشرة:', url); }, 25000);
+  window.addEventListener('message', function (e) {
+    var d = e && e.data, h = ''; try { h = new URL(e.origin).hostname; } catch (x) { return; } if (!d || !/\.googleusercontent\.com$/.test(h)) return;
+    if (d.khbNav === 1) { try { e.source.postMessage({ khbNavAck: 1, bk: bk }, e.origin); } catch (x) {} }
+    else if (d.khbBack === 1 && bk) location.replace('../' + bk + '/' + (tst ? '?tst=1' : ''));
+  });
   /* 📍 الموقع: الصفحة الداخلية تطلبه من هنا لأن المتصفح يسمح به للصفحة الأعلى */
   window.addEventListener('message', function (e) {
     var d = e && e.data, h = ''; try { h = new URL(e.origin).hostname; } catch (x) { return; } if (!d || typeof d.khbGeo !== 'string' || !/\.googleusercontent\.com$/.test(h)) return;
     var id = d.khbGeo.slice(0, 40), src = e.source, org = e.origin, send = function (o) { try { o.khbGeo = id; src.postMessage(o, org); } catch (x) {} };
     try { src.postMessage({ khbGeoAck: id }, org); } catch (x) {}
-    var G = navigator.geolocation; if (!G) return send({ err: 1 });
+    var G = navigator.geolocation, fr = d.fresh === 1; if (!G) return send({ err: 1 });
     var ok2 = function (p) { send({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }); };
     G.getCurrentPosition(ok2, function (er) { if (er && er.code === 1) return send({ err: 1, code: 1 });
-      G.getCurrentPosition(ok2, function (e2) { send({ err: 1, code: (e2 && e2.code) || 2 }); }, { enableHighAccuracy: false, timeout: 30000, maximumAge: 120000 }); },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+      G.getCurrentPosition(ok2, function (e2) { send({ err: 1, code: (e2 && e2.code) || 2 }); }, { enableHighAccuracy: false, timeout: 30000, maximumAge: fr ? 0 : 120000 }); },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: fr ? 0 : 60000 });   /* 📍 24b: زيارة طبيب ← موقع جديد دائما */
   });
   if (C.inst && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
