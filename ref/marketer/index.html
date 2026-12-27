@@ -18,17 +18,27 @@
   #m{display:none;max-width:420px;margin:60px auto;padding:22px;text-align:center;color:#1F3B57;border:1px solid #C9DDF2;border-radius:14px;background:#F5F9FE;line-height:1.9}
   #m img{width:96px;height:96px;border-radius:20px}
   #m a{display:inline-block;margin-top:10px;background:#185FA5;color:#fff;text-decoration:none;border-radius:10px;padding:12px 22px}
+  /* 📝 25d: البديل إذا تعذر فتح صفحة المسوق */
+  .fbk{display:none;margin-top:14px;padding-top:12px;border-top:1px solid #C9DDF2}
+  .fbk a{margin-top:8px!important;text-align:center}
+  .fbk a.w{background:#0F6E56!important}
+  #fb2{display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:#fff;border:1px solid #F0C27B;border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px rgba(15,42,68,.2);color:#7A4B00;font-size:14px;line-height:1.7}
+  #fb2 a{display:block;margin-top:8px;text-align:center;background:#185FA5;color:#fff;text-decoration:none;border-radius:10px;padding:11px}
+  #fb2 a.w{background:#0F6E56}
+  #fb2 button{float:left;border:0;background:none;font-size:20px;color:#5B6B7B;cursor:pointer}
 </style>
 <script>
   /* صفحة من برنامج «الأطباء المحولون» تفتح داخل موقع الأيقونات حتى لا يظهر شريط جوجل */
-  var C = {"def": "AKfycbxxy448ZWv3OpN7vUFArNG1ZJphKlTllImCzve_Iw9iFBu4HIDhgZllR3wTjkMrbjp1", "kind": "marketer", "p": "rm", "fixed": "", "inst": 1, "miss": "يرجى فتح رابط صفحة المسوق المرسل لكم مرة واحدة، ثم تثبيت الصفحة على الشاشة الرئيسية."};
+  var C = {"def": "AKfycbxxy448ZWv3OpN7vUFArNG1ZJphKlTllImCzve_Iw9iFBu4HIDhgZllR3wTjkMrbjp1", "kind": "marketer", "p": "rm", "fixed": "", "inst": 1, "wa": "966562022599", "miss": "يرجى فتح رابط صفحة المسوق المرسل لكم مرة واحدة، ثم تثبيت الصفحة على الشاشة الرئيسية."};
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (C.inst && !isIOS) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); }
 </script>
 </head>
 <body>
 <iframe id="f" title="صفحة المسوق" allow="camera; clipboard-read; clipboard-write; geolocation; fullscreen"></iframe>
-<div id="m"><img src="icon-192.png" alt=""><div id="t"></div><a id="rl" href="#" style="display:none">🔄 إعادة المحاولة</a><br><a id="o" href="#" target="_blank" rel="noopener" style="display:none">فتح الصفحة مباشرة</a></div>
+<div id="m"><img src="icon-192.png" alt=""><div id="t"></div><a id="rl" href="#" style="display:none">🔄 إعادة المحاولة</a><br><a id="o" href="#" target="_blank" rel="noopener" style="display:none">فتح الصفحة مباشرة</a>
+<div class="fbk" id="fbk">إذا كانت لديك حالة عاجلة فأرسلها من هنا:<a id="fbu" href="#" target="_blank" rel="noopener" style="display:none">📝 إرسال الحالة من النموذج البديل</a><a id="fbw" class="w" href="#" target="_blank" rel="noopener">💬 إرسال الحالة واتساب للمركز</a></div></div>
+<div id="fb2"><button type="button" id="fb2x" aria-label="إغلاق">×</button>⚠️ إذا لم تظهر الصفحة أو ظهرت رسالة خطأ، يمكنك إرسال الحالة من هنا:<a id="fb2u" href="#" target="_blank" rel="noopener" style="display:none">📝 إرسال الحالة من النموذج البديل</a><a id="fb2w" class="w" href="#" target="_blank" rel="noopener">💬 إرسال الحالة واتساب للمركز</a></div>
 <script>
 (function () {
   var q = new URLSearchParams(location.search), fresh = location.search.length > 1;
@@ -44,7 +54,13 @@
   } catch (e) {} }
   if (!a) a = C.def;
   var f = document.getElementById('f'), m = document.getElementById('m'), t = document.getElementById('t'), o = document.getElementById('o');
-  function msg(s, link) { f.style.display = 'none'; m.style.display = 'block'; t.textContent = s; if (link) { o.href = link; o.style.display = 'inline-block'; var r = document.getElementById('rl'); r.style.display = 'inline-block'; r.onclick = function (e) { e.preventDefault(); location.reload(); }; } }
+  /* 📝 25d: رابط النموذج البديل ورقم واتساب المركز يحفظان من الصفحة نفسها عند آخر فتح ناجح، فيظهران حتى لو تعطل البرنامج */
+  var FB = { u: '', wa: C.wa || '', n: '' }; try { var fs = JSON.parse(localStorage.getItem('khbFb_' + C.kind) || 'null'); if (fs) { if (/^https:\/\/docs\.google\.com\/forms\//.test(fs.u || '')) FB.u = fs.u; if (/^9665\d{8}$/.test(fs.wa || '')) FB.wa = fs.wa; FB.n = String(fs.n || '').slice(0, 40); } } catch (e) {}
+  function fbFill(u, w) { var U = document.getElementById(u), W = document.getElementById(w);
+    if (FB.u) { U.href = FB.u; U.style.display = 'block'; } else U.style.display = 'none';
+    if (FB.wa) { W.href = 'https://wa.me/' + FB.wa + '?text=' + encodeURIComponent('حالة جديدة' + (FB.n ? ' من ' + FB.n : '') + ' (تعذر فتح صفحة المسوق)\nاسم المريض: \nجوال المريض: \nالطبيب المحول: \nالفحص: \nالسعر المتفق عليه (إن وجد): \nملاحظات: '); W.style.display = 'block'; } else W.style.display = 'none';
+    return !!(FB.u || FB.wa); }
+  function msg(s, link) { f.style.display = 'none'; m.style.display = 'block'; t.textContent = s; if (C.kind === 'marketer' && tok && fbFill('fbu', 'fbw')) document.getElementById('fbk').style.display = 'block'; if (link) { o.href = link; o.style.display = 'inline-block'; var r = document.getElementById('rl'); r.style.display = 'inline-block'; r.onclick = function (e) { e.preventDefault(); location.reload(); }; } }
   /* 24c: الرجوع من الشاشة الرئيسية إلى الصفحة التي فتحت منها (مثل صفحة د. أحمد) */
   var bk = (q.get('bk') || '').trim(); if (!/^(manager|finance|marketer|doctor)$/.test(bk) || bk === C.kind) bk = '';
   try { var BK = 'khbBk_' + C.kind; if (fresh) { if (bk) sessionStorage.setItem(BK, bk); else sessionStorage.removeItem(BK); } else bk = sessionStorage.getItem(BK) || ''; } catch (e) {}
@@ -52,11 +68,15 @@
   var url = 'https://script.google.com/macros/s/' + a + '/exec?' + (C.p ? C.p + '=' + encodeURIComponent(tok) : C.fixed) + (tst ? '&tst=1' : '');
   f.src = url;
   /* لو لم تظهر الصفحة داخل الإطار خلال 25 ثانية: زر لفتحها مباشرة */
-  var ok = false; f.addEventListener('load', function () { ok = true; f.style.display = ''; m.style.display = 'none'; });   /* 24c: لو ظهرت الصفحة بعد الرسالة تختفي الرسالة */
-  setTimeout(function () { if (!ok) msg('تعذر عرض الصفحة هنا. يمكنكم إعادة المحاولة أو فتحها مباشرة:', url); }, 25000);
+  var ok = false, hi = false; f.addEventListener('load', function () { ok = true; f.style.display = ''; m.style.display = 'none'; });   /* 24c: لو ظهرت الصفحة بعد الرسالة تختفي الرسالة */
+  setTimeout(function () { if (!ok) msg('تعذر عرض الصفحة هنا. يمكنكم إعادة المحاولة أو فتحها مباشرة:', url);
+    else if (!hi && C.kind === 'marketer' && fbFill('fb2u', 'fb2w')) { var b2 = document.getElementById('fb2'); b2.style.display = 'block'; document.getElementById('fb2x').onclick = function () { b2.style.display = 'none'; }; } }, 25000);   /* 📝 25d: الإطار فتح لكن صفحة البرنامج لم تعمل (مثل صفحة خطأ من جوجل) */
   window.addEventListener('message', function (e) {
     var d = e && e.data, h = ''; try { h = new URL(e.origin).hostname; } catch (x) { return; } if (!d || !/\.googleusercontent\.com$/.test(h)) return;
-    if (d.khbNav === 1) { try { e.source.postMessage({ khbNavAck: 1, bk: bk }, e.origin); } catch (x) {} }
+    if (d.khbNav === 1) { hi = true; var b3 = document.getElementById('fb2'); if (b3) b3.style.display = 'none'; try { e.source.postMessage({ khbNavAck: 1, bk: bk }, e.origin); } catch (x) {} }
+    else if (d.khbFb && typeof d.khbFb === 'object') { var u2 = String(d.khbFb.u || ''), w2 = String(d.khbFb.wa || '').replace(/\D/g, '');   /* 📝 25d */
+      FB = { u: /^https:\/\/docs\.google\.com\/forms\//.test(u2) ? u2.slice(0, 600) : '', wa: /^9665\d{8}$/.test(w2) ? w2 : '', n: String(d.khbFb.n || '').slice(0, 40) };
+      try { localStorage.setItem('khbFb_' + C.kind, JSON.stringify(FB)); } catch (x) {} if (!FB.wa) FB.wa = ''; }
     else if (d.khbBack === 1 && bk) location.replace('../' + bk + '/' + (tst ? '?tst=1' : ''));
   });
   /* 📍 الموقع: الصفحة الداخلية تطلبه من هنا لأن المتصفح يسمح به للصفحة الأعلى */
