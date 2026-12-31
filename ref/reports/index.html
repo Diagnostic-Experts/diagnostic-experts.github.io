@@ -18,6 +18,12 @@
   #m{display:none;max-width:420px;margin:60px auto;padding:22px;text-align:center;color:#1F3B57;border:1px solid #C9DDF2;border-radius:14px;background:#F5F9FE;line-height:1.9}
   #m img{width:96px;height:96px;border-radius:20px}
   #m a{display:inline-block;margin-top:10px;background:#185FA5;color:#fff;text-decoration:none;border-radius:10px;padding:12px 22px}
+  /* 🔔 25l: شريط تفعيل إشعارات التحويل الجديد */
+  #nb{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#EAF3FD;border-bottom:1px solid #C9DDF2;color:#0C447C;font-size:14px;line-height:1.6}
+  #nb span{flex:1;min-width:0}
+  #nb button{font-family:inherit;font-size:13px;border-radius:999px;cursor:pointer;white-space:nowrap}
+  #nbo{background:#185FA5;color:#fff;border:1px solid #185FA5;padding:6px 14px;font-weight:700}
+  #nbx{background:transparent;border:0;color:#5A6B7C;font-size:16px;padding:2px 6px}
 </style>
 <script>
   /* صفحة من برنامج «الأطباء المحولون» تفتح داخل موقع الأيقونات حتى لا يظهر شريط جوجل */
@@ -70,6 +76,26 @@
       G.getCurrentPosition(ok2, function (e2) { send({ err: 1, code: (e2 && e2.code) || 2 }); }, { enableHighAccuracy: false, timeout: 30000, maximumAge: fr ? 0 : 120000 }); },
       { enableHighAccuracy: true, timeout: 20000, maximumAge: fr ? 0 : 60000 });   /* 📍 24b: زيارة طبيب ← موقع جديد دائما */
   });
+  /* 🔔 25l: عدد التحويلات الجديدة في عنوان الصفحة + إشعار على الشاشة أو الجوال (بعد السماح مرة واحدة). بدون اسم المريض */
+  (function () {
+    var T0 = document.title, PUSH = 0, NB = null, N = 0, hasN = 'Notification' in window;
+    var fromG = function (e) { var h = ''; try { h = new URL(e.origin).hostname; } catch (x) { return false; } return /\.googleusercontent\.com$/.test(h); };
+    var place = function () { f.style.top = NB ? NB.offsetHeight + 'px' : '0'; f.style.height = NB ? 'calc(100% - ' + NB.offsetHeight + 'px)' : '100%'; };
+    var show = function (body, tag) { var o = { body: body, icon: 'icon-192.png', badge: 'icon-48.png', tag: tag || 'rq-new', renotify: true, lang: 'ar', dir: 'rtl' };
+      var nat = function () { try { new Notification('🔔 تحويل جديد', o); } catch (x) {} };
+      if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(function (r) { if (r && r.showNotification) r.showNotification('🔔 تحويل جديد', o).catch(nat); else nat(); }).catch(nat); else nat(); };
+    var clear = function () { if (!('serviceWorker' in navigator)) return; navigator.serviceWorker.getRegistration().then(function (r) { if (r && r.getNotifications) r.getNotifications({ tag: 'rq-new' }).then(function (L) { L.forEach(function (n) { n.close(); }); }); }).catch(function () {}); };
+    var bar = function () { if (NB || !PUSH || !hasN || Notification.permission !== 'default') return; try { if (sessionStorage.getItem('khbr_nbx')) return; } catch (x) {}
+      NB = document.createElement('div'); NB.id = 'nb'; NB.innerHTML = '<span>🔔 ليصلك إشعار على هذا الجهاز عند وصول تحويل جديد</span><button id="nbo" type="button">تفعيل الإشعارات</button><button id="nbx" type="button" aria-label="إغلاق">✕</button>';
+      document.body.appendChild(NB); place();
+      document.getElementById('nbx').onclick = function () { try { sessionStorage.setItem('khbr_nbx', '1'); } catch (x) {} NB.remove(); NB = null; place(); };
+      document.getElementById('nbo').onclick = function () { var done = function (r) { if (NB) { NB.remove(); NB = null; place(); } if (r === 'granted') show('تم تفعيل الإشعارات على هذا الجهاز.', 'rq-ok'); };
+        try { var pr = Notification.requestPermission(done); if (pr && pr.then) pr.then(done); } catch (x) {} }; };
+    window.addEventListener('message', function (e) { var d = e && e.data; if (!d || d.src !== 'rp-emb' || !fromG(e)) return;
+      if (d.t === 'ncfg') { PUSH = d.push ? 1 : 0; bar(); }
+      if (d.t === 'nw') { N = Math.max(0, Math.min(999, Number(d.n) || 0)); document.title = N ? '(' + N + ') تحويل جديد' : T0; if (!N) clear();
+        else if (d.ping && PUSH && hasN && Notification.permission === 'granted' && (document.hidden || !document.hasFocus())) show(String(d.body || 'وصل تحويل جديد').slice(0, 160)); } });
+  })();
   if (C.inst && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 </script>
